@@ -1,164 +1,136 @@
-# SAFDet：基於光譜-空間特徵融合之 One-Stage 高光譜即時目標檢測
+# SAFDet — 高光譜即時目標檢測
 
-> 碩士論文研究專案。提出 SAFDet（Spectral-Attention Fusion Detector），將高光譜影像分析由分類任務延伸至物件級目標檢測，支援農產品瑕疵的類別辨識、位置定位與即時推論。
+**Spectral-Attention Fusion Detector | Master's Thesis Project**
+
+SAFDet 是一套以光譜–空間特徵融合為核心的輕量化 Anchor-Free One-Stage 目標檢測模型，直接處理 25 波段高光譜影像，同時完成農產品品質類別辨識與物件邊界框定位。
+
+**98.43–99.80% mAP@0.5 ｜ 1.34M Parameters ｜ 約 65–68 FPS**
+
+本倉庫為碩士論文研究成果展示，主要呈現模型架構、技術設計與實驗結果。目前未公開程式碼、模型權重及資料集。
 
 ![SAFDet Architecture](images/architecture.png)
 
-## 專案概要
+## 研究動機與目標
 
-高光譜影像（Hyperspectral Imaging, HSI）同時包含連續光譜資訊與二維空間資訊，能描述傳統 RGB 影像較難呈現的材料反射特性與細微外觀差異。然而，既有高光譜農產品檢測研究多以分類任務為主，通常只能判斷樣本類別，較難同時提供瑕疵位置與物件層級資訊。
+傳統 RGB 影像對外觀相近但光譜反射特性不同的物件，可能缺乏足夠的判別資訊。高光譜影像可提供額外的光譜資訊，但既有農產品高光譜分析多以分類任務為主，較難同時提供物件位置與類別資訊。
 
-本研究提出 SAFDet，一種基於光譜-空間特徵融合的 One-Stage 高光譜即時目標檢測方法。模型以 25 波段高光譜影像作為輸入，結合 Anchor-Free 檢測架構、光譜-空間雙分支特徵擷取、MS-SECA 光譜注意力模組與跨分支注意力融合，在維持即時推論效率的同時提升瑕疵辨識與定位能力。
-
-## 研究亮點
-
-- 建立適用於高光譜影像的 Anchor-Free One-Stage 目標檢測流程，可同時輸出瑕疵類別與 bounding box 位置。
-- 設計光譜-空間雙分支架構，分別學習目標外觀結構與高光譜反射特徵。
-- 提出 MS-SECA（Multi-Scale Spectral Efficient Channel Attention）模組，強化模型對關鍵波段的自適應表徵能力。
-- 透過跨分支注意力融合整合光譜與空間特徵，提升農產品瑕疵檢測的辨識與定位穩定性。
-- 於花生、咖啡豆與番茄三組高光譜瑕疵資料集驗證，mAP@0.5 分別達 99.80%、98.91% 與 98.43%，推論速度達 65-68 FPS。
-
-## 方法架構
-
-SAFDet 以 One-Stage 檢測器為基礎，避免 two-stage 方法中候選區域產生流程造成的推論負擔，並採用 Anchor-Free 定位機制降低 anchor 設計與匹配複雜度。
-
-### 1. 光譜-空間雙分支特徵擷取
-
-- 空間分支：學習目標外觀、紋理、邊界與結構資訊。
-- 光譜分支：直接處理 25 波段高光譜輸入，學習不同波段間的反射差異與材料特性。
-- 雙分支設計：避免僅使用 RGB 或固定降維後特徵造成光譜資訊流失。
-
-### 2. MS-SECA 光譜注意力模組
-
-MS-SECA 用於光譜分支中，透過多尺度通道注意力機制建模不同波段的重要性，使模型能在訓練過程中自適應強化具判別力的光譜波段。
-
-### 3. 跨分支注意力融合
-
-跨分支注意力融合模組用於整合空間分支與光譜分支特徵，使模型能以光譜資訊輔助空間定位，並以空間結構強化瑕疵區域辨識。
-
-## 實驗資料集
-
-| 資料集 | 類別設定 | 樣本數 | 輸入波段 | 任務 |
-| --- | --- | ---: | ---: | --- |
-| 花生 | Normal / Damaged | 1,168 | 25 | 瑕疵目標檢測 |
-| 咖啡豆 | Normal / Insect-Damaged / Black / Shell | 1,026 | 25 | 多類別瑕疵目標檢測 |
-| 番茄 | Normal / Damaged / Visually unappealing | 660 | 25 | 多類別瑕疵目標檢測 |
-
-## 實驗結果
-
-| Method | Input | Params (M) | FPS | Peanut mAP@0.5 | Coffee mAP@0.5 | Tomato mAP@0.5 |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Faster R-CNN | RGB | 41.30 | 36-49 | 94.52 | 96.95 | 94.46 |
-| FCOS | RGB | 32.11 | 43-46 | 90.78 | 95.04 | 94.58 |
-| RetinaNet | RGB | 36.36 | 37-57 | 96.24 | 89.74 | 93.81 |
-| YOLOv12n | RGB | 2.55 | 127-254 | 98.03 | 86.40 | 96.21 |
-| **SAFDet** | **HSI** | **1.34** | **65-68** | **99.80** | **98.91** | **98.43** |
-
-實驗結果顯示，SAFDet 在三組資料集上皆取得最高 mAP@0.5，且僅具 1.34M 參數量。相較於 RGB 目標檢測模型，SAFDet 透過高光譜資訊與光譜-空間特徵融合，在農產品瑕疵辨識與定位上具有更穩定的表現。
-
-## 消融實驗
-
-| Method | Spatial Branch | Spectral Branch | MS-SECA | Fusion | mAP@0.5 | FPS |
-| --- | --- | --- | --- | --- | ---: | ---: |
-| Spatial-only | Yes | No | No | No | 90.50 | 89.76 |
-| Spectral-only w/o Attn | No | Yes | No | No | 88.92 | 80.15 |
-| Spectral-only w/ Attn | No | Yes | Yes | No | 95.07 | 73.09 |
-| Dual-branch Concat | Yes | Yes | Yes | Concat | 95.64 | 62.32 |
-| **SAFDet** | **Yes** | **Yes** | **Yes** | **Cross-Attn** | **98.43** | **68.53** |
-
-消融實驗顯示，MS-SECA 能有效提升光譜特徵表徵能力，而跨分支注意力融合相較於單純串接可進一步提升檢測表現。
-
-## 專案結構
-
-```text
-object-detection/
-├── coffee_model/              # 咖啡豆資料集模型訓練、驗證與推論
-│   ├── train.py
-│   ├── train_4seed.py
-│   ├── eval_checkpoint.py
-│   ├── result_all.py
-│   ├── config.py
-│   ├── models/
-│   └── utils/
-├── peanut_model/              # 花生資料集模型訓練、驗證與推論
-│   ├── train.py
-│   ├── train_4seed.py
-│   ├── eval_checkpoint.py
-│   ├── config.py
-│   ├── models/
-│   └── utils/
-├── preprocess/                # 花生、咖啡豆、番茄資料前處理與標註轉換
-│   ├── coffee_dataset/
-│   ├── coffee_dataset_mix/
-│   ├── peaunt_dataset/
-│   ├── peaunt_test/
-│   └── tomato dataset/
-├── images/
-│   └── architecture.png       # SAFDet 模型架構圖
-└── README.md
-```
-
-## 執行方式
-
-### 環境需求
-
-- Python 3.10
-- PyTorch 2.x
-- CUDA 11.x
-- NumPy
-- OpenCV
-- SciPy
-- Pillow
-
-### 資料前處理
-
-```bash
-cd preprocess
-python coffee_dataset/box.py
-python peaunt_dataset/box.py
-```
-
-### 模型訓練
-
-```bash
-cd coffee_model
-python train.py
-
-cd ../peanut_model
-python train.py
-```
-
-### 多種子實驗
-
-```bash
-cd coffee_model
-python train_4seed.py
-```
-
-### 模型評估
-
-```bash
-cd coffee_model
-python eval_checkpoint.py
-python result_all.py
-```
-
-實際路徑、資料集位置與類別數量可依各資料集設定於 `config.py` 中調整。
-
-## 論文資訊
-
-- 中文題目：基於光譜-空間特徵融合之 One-Stage 高光譜即時目標檢測
-- 英文題目：A One-Stage Real-Time Hyperspectral Object Detection Method Based on Spectral-Spatial Feature Fusion
-- 方法名稱：SAFDet（Spectral-Attention Fusion Detector）
-- 研究領域：高光譜影像、目標檢測、農產品瑕疵檢測、光譜-空間特徵融合、即時檢測
+本研究希望在保留光譜資訊的同時，建立具備物件級辨識、定位與高效推論能力的檢測架構。
 
 ## 個人貢獻
 
-- 提出 SAFDet 高光譜目標檢測架構，將高光譜農產品分析由分類任務延伸至物件級檢測任務。
-- 設計 MS-SECA 光譜注意力模組與跨分支注意力融合機制，提升高光譜瑕疵檢測中的辨識與定位能力。
-- 完成花生、咖啡豆與番茄三組高光譜資料集之前處理、模型訓練、比較實驗、消融實驗與效率分析。
+- 設計並實作 SAFDet 光譜–空間雙分支目標檢測模型，整合 FCOS 式 Anchor-Free 檢測頭。
+- 設計 MS-SECA 光譜注意力模組與多頭交叉注意力融合機制，強化光譜判別與空間定位特徵。
+- 建立高光譜資料前處理及邊界框生成流程，並進行人工標註檢查與修正。
+- 完成三組資料集的模型訓練、比較實驗、消融實驗與效能分析，驗證架構設計及推論效率。
 
+## 實驗結果
 
-## 備註
+### 與現有目標檢測模型比較
 
-本專案為碩士論文研究程式整理版本。若資料集或模型權重涉及授權限制，公開版本可僅保留方法說明、程式架構、實驗結果與可公開圖片，資料檔案與訓練權重則不放入公開倉庫。
+| Method | Input | Params (M) | FPS (approx.) | Peanut mAP@0.5 (%) | Coffee mAP@0.5 (%) | Tomato mAP@0.5 (%) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Faster R-CNN | RGB | 41.30 | 36–49 | 94.52 | 96.95 | 94.46 |
+| FCOS | RGB | 32.11 | 43–46 | 90.78 | 95.04 | 94.58 |
+| RetinaNet | RGB | 36.36 | 37–57 | 96.24 | 89.74 | 93.81 |
+| YOLOv12n | RGB | 2.55 | 127–254 | 98.03 | 90.17 | 96.21 |
+| **SAFDet** | **HSI** | **1.34** | **65–68** | **99.80** | **98.91** | **98.43** |
+
+### SAFDet 詳細效能
+
+| Dataset | mAP@0.5 (%) | mAP@0.5:0.95 (%) | FPS |
+| --- | ---: | ---: | ---: |
+| Peanut | 99.80 ± 0.19 | 91.38 ± 0.31 | 65.51 |
+| Coffee Bean | 98.91 ± 0.84 | 88.67 ± 1.35 | 68.23 |
+| Tomato | 98.43 ± 1.22 | 88.46 ± 2.47 | 68.23 |
+
+SAFDet 在三組資料集上均取得比較方法中最高的 mAP@0.5 與 mAP@0.5:0.95，並維持 1.34M 參數量。相比 YOLOv12n，SAFDet 的推論速度較低，但在本研究的檢測場景中取得更高的整體 mAP。
+
+**實驗條件：** NVIDIA GeForce RTX 4090、Python 3.10.9、PyTorch 2.5.1、CUDA 11.8；主要檢測指標為四組隨機種子的平均值，FPS 為論文實驗環境中的推論速度，不代表相機至系統輸出的端到端速度。
+
+RGB 比較模型使用從相同高光譜影像選取三個代表性波段產生的三通道影像，與 SAFDet 使用相同影像來源、資料切分與標註框。此比較反映輸入表示及模型設計的綜合效益，而非相同輸入維度下的純架構比較。
+
+## 方法架構
+
+### 1. 光譜–空間雙分支特徵擷取
+
+- **Spatial Branch：** 透過輕量化殘差區塊（LRB）及階層式 CNN 擷取外觀、紋理、邊界與多尺度空間特徵。
+- **Spectral Branch：** 採用輕量化光譜殘差區塊（LSRB）、Depthwise Convolution 與 MS-SECA，學習波段及特徵通道間的關聯。
+- 直接使用整理後的 25 波段高光譜輸入，不需在模型輸入前額外進行 PCA 降維。
+
+### 2. MS-SECA 光譜注意力
+
+Multi-Scale Spectral Efficient Channel Attention 結合 Global Average Pooling（GAP）、Global Max Pooling（GMP）與多尺度 1D Convolution，建模不同鄰域範圍的光譜通道關聯，自適應加權具判別性的特徵通道。
+
+### 3. 跨分支注意力融合
+
+以 Multi-Head Cross-Attention 為核心，使用空間特徵作為 Query、光譜特徵作為 Key 與 Value，在 1/4、1/8、1/16 三個特徵尺度整合光譜與空間資訊。透過局部特徵細化及門控殘差融合，保留空間定位資訊並調整光譜增強特徵的貢獻。
+
+### 4. Anchor-Free Detection Head
+
+採用 FCOS 式多尺度檢測頭，直接預測物件類別、邊界框與 Centerness，無須預先定義 Anchor Boxes。訓練採用 Focal Loss 與 DIoU Loss，推論使用 NMS 進行後處理。
+
+## 消融實驗與模型分析
+
+以下實驗以番茄資料集進行，分析不同特徵設計對檢測效能的影響。
+
+### 1. 雙分支架構與融合方式
+
+| Method | Fusion | mAP@0.5 (%) | mAP@0.5:0.95 (%) | FPS |
+| --- | --- | ---: | ---: | ---: |
+| Spatial-only | — | 89.22 | 80.28 | 89.76 |
+| Spectral-only (MS-SECA) | — | 95.50 | 83.59 | 81.64 |
+| Dual-branch | Concat | 95.98 | 87.54 | 62.32 |
+| **SAFDet** | **Cross-Attention** | **98.43** | **88.46** | **68.23** |
+
+相較於簡單特徵串接，跨分支注意力融合使 mAP@0.5 提升 **2.45 個百分點**，支持光譜與空間特徵的互補性。
+
+### 2. 光譜注意力模組比較
+
+| Attention | mAP@0.5 (%) | mAP@0.5:0.95 (%) | FPS |
+| --- | ---: | ---: | ---: |
+| SE | 95.98 | 84.89 | 66.45 |
+| ECA | 95.02 | 82.35 | 67.39 |
+| GAP + Multi-scale | 97.15 | 85.24 | 70.24 |
+| **MS-SECA** | **98.43** | **88.46** | **68.23** |
+
+MS-SECA 在本實驗中取得最高 mAP，並保有高效推論能力。
+
+### 3. 高光譜輸入與特徵設計的影響
+
+| Method | Input | mAP@0.5 (%) |
+| --- | --- | ---: |
+| FCOS | RGB (3 ch) | 94.58 |
+| FCOS | HSI (25 ch) | 89.78 |
+| **SAFDet** | **HSI (25 ch)** | **98.43** |
+
+單純將 FCOS 輸入從三通道擴充至 25 波段，並未帶來效能提升。SAFDet 在相同高光譜輸入條件下較 FCOS (HSI) 提升 **8.65 個百分點**，顯示針對光譜資料特性進行特徵學習與融合設計的重要性。
+
+## 資料集與前處理
+
+| Dataset | Classes | Annotated Objects | Train / Test |
+| --- | --- | ---: | ---: |
+| Peanut | Normal, Damaged | 1,176 | 232 / 944 |
+| Coffee Bean | Normal, Insect-Damaged, Black, Shell | 1,026 | 202 / 824 |
+| Tomato | Normal, Damaged, Visually unappealing | 660 | 120 / 540 |
+
+- 統一模型輸入格式：216 × 409 × 25，光譜範圍 600–1000 nm。
+- 利用前景遮罩、形態學處理及連通元件分析生成候選邊界框，再進行人工檢查與修正。
+- 使用影像層級切分（Image-level Split），避免同張影像中的物件分別進入訓練集與測試集。
+- 表中數量為標註物件數，而非影像張數。
+
+<!-- 若已取得公開許可並將結果圖上傳至 images/，建議在此加入 Detection Results 區塊：
+     花生、咖啡豆與番茄的 Ground Truth / SAFDet / RGB baseline 比較圖。
+     不要引用尚未存在的圖片路徑。 -->
+
+## 研究限制
+
+目前於三組農產品資料集進行驗證；對不同感測器、光源、背景與其他應用場景的泛化能力仍需進一步評估。部分外觀與光譜特徵相近的類別亦存在少量誤檢及漏檢。
+
+## 論文資訊
+
+- **中文題目：** 基於光譜–空間特徵融合之 One-Stage 高光譜即時目標檢測
+- **英文題目：** A One-Stage Real-Time Hyperspectral Object Detection Method Based on Spectral–Spatial Feature Fusion
+- **作者：** 莊哲綸（Che-Lun Chuang）
+- **學校：** 國立雲林科技大學 資訊工程系
+- **研究時間：** 2026 年 6 月（碩士論文）
+- **技術領域：** Computer Vision、Deep Learning、Hyperspectral Imaging、Object Detection、Attention Mechanisms、Model Evaluation
