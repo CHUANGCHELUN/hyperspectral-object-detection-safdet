@@ -8,7 +8,7 @@ SAFDet 是一套以光譜–空間特徵融合為核心的輕量化 Anchor-Free 
 
 本倉庫為碩士論文研究成果展示，主要呈現模型架構、技術設計與實驗結果。目前未公開程式碼、模型權重及資料集。
 
-![SAFDet Architecture](images/architecture.png)
+![SAFDet Architecture](architecture.png)
 
 ## 研究動機與目標
 
